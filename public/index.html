@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e"><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon-192.png">
+<title>Kelasku – LMS</title>
+<style>
+:root{--bg:#eef3f4;--sf:#fff;--tx:#12262b;--mu:#5b7077;--ln:#d8e2e4;--pr:#0f766e;--pr2:#e0f2ef;--ok:#15803d;--wr:#b45309}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1719;--sf:#162226;--tx:#e6f0f1;--mu:#8fa6ab;--ln:#27393d;--pr:#2dd4bf;--pr2:#12332f;--ok:#4ade80;--wr:#fbbf24}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top)}
+header{position:sticky;top:0;z-index:9;background:var(--sf);border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:8px;padding:10px 14px}
+header h1{font-size:18px;margin:0;flex:1}
+.ib{border:0;background:none;color:var(--tx);font-size:20px;padding:4px 8px;cursor:pointer;position:relative}
+.bd{position:absolute;top:0;right:0;background:#dc2626;color:#fff;font-size:11px;font-weight:700;border-radius:9px;padding:0 5px}
+main{max-width:720px;margin:0 auto;padding:14px 14px 90px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.cls{cursor:pointer}.cls .hd{padding:14px;color:#fff;min-height:90px}.cls .hd b{font-size:18px;display:block}
+.cls .ft{padding:10px 14px;color:var(--mu);font-size:13px;display:flex;justify-content:space-between}
+.banner{padding:18px 16px;color:#fff;border-radius:14px;margin-bottom:12px}.banner h2{margin:0;font-size:22px}
+.code{display:inline-block;margin-top:8px;background:rgba(255,255,255,.22);border-radius:8px;padding:3px 10px;font-weight:700;font-size:13px}
+.item{padding:14px;margin-bottom:10px}.row{display:flex;gap:10px;align-items:center}
+.av{width:36px;height:36px;border-radius:50%;background:var(--pr2);color:var(--pr);display:grid;place-items:center;font-weight:800;flex:none}
+.mu{color:var(--mu);font-size:13px}
+.pill{font-size:12px;font-weight:700;border-radius:10px;padding:2px 9px;background:var(--pr2);color:var(--pr)}
+.pill.ok{color:var(--ok)}.pill.wr{color:var(--wr)}
+.btn{border:0;background:var(--pr);color:#fff;font:inherit;font-weight:700;padding:9px 16px;border-radius:10px;cursor:pointer}
+.btn.g{background:var(--pr2);color:var(--pr)}.btn:disabled{opacity:.5}
+input,textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px;margin:4px 0 10px}
+textarea{min-height:80px;resize:vertical}label{font-size:13px;font-weight:700;color:var(--mu)}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--sf);border-top:1px solid var(--ln);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-size:12px;font-weight:700;padding:12px 0;cursor:pointer}
+.tabs .on{color:var(--pr);box-shadow:inset 0 3px 0 var(--pr)}
+dialog{border:0;border-radius:16px;background:var(--sf);color:var(--tx);width:min(92vw,440px);padding:18px}dialog::backdrop{background:rgba(0,0,0,.5)}
+.acts{display:flex;gap:8px;justify-content:flex-end}.empty{text-align:center;color:var(--mu);padding:36px 16px}.empty b{display:block;color:var(--tx);font-size:17px}
+.cm{margin:8px 0 0 46px;font-size:14px}.auth{max-width:380px;margin:8vh auto 0;padding:0 18px}.auth h1{font-size:30px;margin:0}
+a{color:var(--pr)}.top{display:flex;gap:8px;margin-bottom:12px}.n0{opacity:.65}
+</style></head><body>
+<header id="hd"></header><main id="app"></main><nav class="tabs" id="tb" hidden></nav><dialog id="dlg"></dialog>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fd=t=>new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const ini=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
+const fl=f=>f?`<a href="/files/${f.name}" target="_blank" rel="noopener">📎 ${esc(f.orig)}</a>`:'';
+let T=localStorage.getItem('tk'),U=null,V={s:'home'},D=null,N=[],unread=0,reg=false;
+async function api(p,o={}){const h={};if(T)h.Authorization='Bearer '+T;let b=o.body;
+ if(b&&!(b instanceof FormData)){h['Content-Type']='application/json';b=JSON.stringify(b)}
+ const r=await fetch('/api'+p,{method:o.method||(b?'POST':'GET'),headers:h,body:b}),j=await r.json().catch(()=>({}));
+ if(!r.ok){if(r.status===401&&T)out();throw new Error(j.error||'Terjadi kesalahan.')}return j}
+function out(){T=null;U=null;try{localStorage.removeItem('tk')}catch(e){}draw()}
+function modal(title,fields,ok,label){const d=document.getElementById('dlg');
+ d.innerHTML=`<h3 style="margin:0 0 10px">${title}</h3><form id="mf">`+fields.map(f=>`<label>${f.l}</label>`+(f.t==='area'?`<textarea name="${f.k}"></textarea>`:`<input name="${f.k}" type="${f.t||'text'}" placeholder="${f.p||''}" ${f.v?`value="${f.v}"`:''}>`)).join('')+`<div class="acts"><button type="button" class="btn g" id="mx">Batal</button><button class="btn">${label||'Simpan'}</button></div></form>`;
+ d.showModal();d.querySelector('#mx').onclick=()=>d.close();
+ d.querySelector('#mf').onsubmit=async e=>{e.preventDefault();try{await ok(new FormData(e.target));d.close()}catch(x){alert(x.message)}}}
+async function nav(v){V=v||V;try{
+ if(V.s==='home')D=await api('/classes');
+ else if(V.s==='class')D=await api('/classes/'+V.id);
+ else if(V.s==='notif'){N=(await api('/notifs')).notifs;await api('/notifs/read',{method:'POST',body:{}});unread=0}
+ }catch(e){alert(e.message)}draw();if(V.s!=='notif')poll()}
+async function poll(){if(!T)return;try{const n=(await api('/notifs')).notifs.filter(x=>!x.read).length;if(n!==unread){unread=n;hdr()}}catch(e){}}
+function hdr(){const h=document.getElementById('hd');if(!U){h.hidden=true;return}h.hidden=false;
+ h.innerHTML=(V.s==='class'||V.s==='notif'?`<button class="ib" aria-label="Kembali" onclick="V.w?nav({s:'class',id:V.id,tab:'tugas'}):nav({s:'home'})">‹</button>`:'')+`<h1>${V.s==='class'&&D?esc(D.c.name):V.s==='notif'?'Notifikasi':'Kelasku'}</h1><button class="ib" aria-label="Notifikasi" onclick="nav({s:'notif'})">🔔${unread?`<span class="bd">${unread}</span>`:''}</button><button class="ib" aria-label="Keluar" title="${esc(U.name)}" onclick="if(confirm('Keluar dari akun ${esc(U.name)}?'))out()">⎋</button>`}
+function draw(){hdr();const a=document.getElementById('app'),tb=document.getElementById('tb');tb.hidden=true;
+ if(!U){a.innerHTML=`<div class="auth"><h1>Kelasku</h1><p class="mu">Ruang kelas online untuk guru dan siswa.</p>${reg?'<label>Nama lengkap</label><input id="an">':''}<label>Email</label><input id="ae" type="email" autocomplete="username"><label>Kata sandi</label><input id="ap" type="password" autocomplete="${reg?'new-password':'current-password'}">${reg?'<label>Saya adalah</label><select id="ar"><option value="siswa">Siswa</option><option value="guru">Guru</option></select>':''}<button class="btn" style="width:100%" onclick="auth()">${reg?'Daftar':'Masuk'}</button><p class="mu" style="text-align:center">${reg?'Sudah punya akun?':'Belum punya akun?'} <a href="#" onclick="reg=!reg;draw();return false">${reg?'Masuk':'Daftar'}</a></p></div>`;return}
+ if(V.s==='home'){const g=U.role==='guru';a.innerHTML=`<div class="top"><button class="btn" onclick="${g?'newClass()':'joinClass()'}">${g?'+ Buat kelas':'+ Gabung kelas'}</button></div>`+(D&&D.length?`<div class="grid">${D.map(c=>`<div class="card cls" onclick="nav({s:'class',id:'${c.id}',tab:'forum'})"><div class="hd" style="background:${c.color}"><b>${esc(c.name)}</b>${esc(c.section)}<div style="font-size:13px;opacity:.9">${esc(c.teacher)}</div></div><div class="ft"><span>${c.n} siswa</span><span>${c.works} tugas</span></div></div>`).join('')}</div>`:`<div class="empty"><b>${g?'Belum ada kelas':'Belum bergabung ke kelas'}</b>${g?'Buat kelas lalu bagikan kodenya ke siswa.':'Minta kode kelas ke gurumu, lalu ketuk Gabung kelas.'}</div>`);return}
+ if(V.s==='notif'){a.innerHTML=N.length?N.map(n=>`<div class="card item ${n.read?'n0':''}" style="cursor:pointer" onclick="nav({s:'class',id:'${n.class}',tab:'forum'})"><div>${esc(n.text)}</div><div class="mu">${fd(n.t)}</div></div>`).join(''):`<div class="empty"><b>Belum ada notifikasi</b>Kabar dari kelasmu akan muncul di sini.</div>`;return}
+ if(!D)return;const{c,teacher,members,posts,works}=D,g=c.mine;tb.hidden=false;
+ tb.innerHTML=[['forum','Forum'],['tugas','Tugas'],['orang','Anggota']].map(([k,l])=>`<button class="${V.tab===k?'on':''}" onclick="nav({s:'class',id:'${c.id}',tab:'${k}'})">${l}</button>`).join('');
+ const ban=`<div class="banner" style="background:${c.color}"><h2>${esc(c.name)}</h2>${esc(c.section)}${g?`<br><span class="code">Kode kelas: ${c.code}</span>`:''}</div>`;
+ if(V.w){a.innerHTML=workV(works.find(w=>w.id===V.w),g);return}
+ if(V.tab==='forum')a.innerHTML=ban+`<div class="card item"><label>Tulis ke forum kelas</label><textarea id="pt"></textarea><div class="acts"><button class="btn" onclick="post()">Kirim</button></div></div>`+(posts.length?posts.slice().reverse().map(p=>`<div class="card item"><div class="row"><div class="av">${ini(p.by.name)}</div><div><b>${esc(p.by.name)}</b><div class="mu">${fd(p.t)}</div></div></div><p style="white-space:pre-wrap;margin:10px 0 0">${esc(p.text)}</p>${p.comments.map(m=>`<div class="cm"><b>${esc(m.by.name)}</b> <span class="mu">${fd(m.t)}</span><div style="white-space:pre-wrap">${esc(m.text)}</div></div>`).join('')}<div class="row" style="margin-top:10px"><input id="c_${p.id}" placeholder="Tambahkan komentar" style="margin:0"><button class="btn g" onclick="cmt('${p.id}')">Kirim</button></div></div>`).join(''):`<div class="empty"><b>Forum masih kosong</b>Tulis pesan pertama di atas.</div>`);
+ else if(V.tab==='tugas')a.innerHTML=ban+(g?`<div class="top"><button class="btn" onclick="newWork()">+ Buat tugas</button></div>`:'')+(works.length?works.slice().reverse().map(w=>{const s=w.mine;const st=g?`<span class="pill">${w.nsubs}/${members.length} terkumpul</span>`:s?(s.grade!=null?`<span class="pill ok">Nilai ${s.grade}/${w.pts}</span>`:`<span class="pill">Diserahkan</span>`):`<span class="pill wr">Belum dikerjakan</span>`;return`<div class="card item" style="cursor:pointer" onclick="nav({s:'class',id:'${c.id}',tab:'tugas',w:'${w.id}'})"><b>${esc(w.title)}</b><div class="mu" style="margin:2px 0 8px">Tenggat ${w.due||'tanpa tenggat'} · ${w.pts} poin</div>${st}</div>`}).join(''):`<div class="empty"><b>Belum ada tugas</b>${g?'Ketuk Buat tugas untuk menambahkan.':'Tugas dari gurumu akan muncul di sini.'}</div>`);
+ else a.innerHTML=ban+`<div class="card">${[[teacher,'Guru'],...members.map(m=>[m,'Siswa'])].map(([u,r])=>`<div class="row item" style="margin:0;border-bottom:1px solid var(--ln)"><div class="av">${ini(u.name)}</div><b style="flex:1">${esc(u.name)}</b><span class="mu">${r}</span></div>`).join('')}</div>`}
+function workV(w,g){let h=`<div class="card item"><h2 style="margin:0 0 4px;font-size:20px">${esc(w.title)}</h2><div class="mu">${w.pts} poin · Tenggat ${w.due||'tanpa tenggat'}</div><p style="white-space:pre-wrap">${esc(w.desc||'Tidak ada instruksi.')}</p>${fl(w.file)}</div>`;
+ if(!g){const s=w.mine,lock=s&&s.grade!=null;h+=`<div class="card item"><b>Pekerjaanmu</b>${s?`<p style="white-space:pre-wrap">${esc(s.text)}</p>${fl(s.file)}<div class="mu">Dikirim ${fd(s.t)}</div><p>${lock?`<span class="pill ok">Nilai ${s.grade}/${w.pts}</span>`:'<span class="pill">Menunggu penilaian</span>'}</p>`:''}${lock?'':`<textarea id="ans" placeholder="Tulis jawabanmu">${s?esc(s.text):''}</textarea><label>Lampirkan file (maks. 10 MB)</label><input id="af" type="file"><div class="acts"><button class="btn" id="sb" onclick="submitW('${w.id}')">${s?'Kirim ulang':'Serahkan tugas'}</button></div>`}</div>`}
+ else h+=`<div class="card item"><b>Pengumpulan siswa</b>`+(D.members.length?D.members.map(m=>{const s=w.subs.find(x=>x.user===m.id);return`<div style="padding:10px 0;border-top:1px solid var(--ln)"><div class="row"><div class="av">${ini(m.name)}</div><div><b>${esc(m.name)}</b><div class="mu">${s?'Dikirim '+fd(s.t):'Belum mengumpulkan'}</div></div></div>${s?`<p style="white-space:pre-wrap;margin:8px 0">${esc(s.text)}</p>${fl(s.file)}<div class="row" style="margin-top:8px"><input id="g_${s.id}" type="number" min="0" max="${w.pts}" placeholder="Nilai" value="${s.grade??''}" style="margin:0;width:90px"><button class="btn" onclick="grade('${s.id}')">Simpan nilai</button></div>`:''}</div>`}).join(''):'<p class="mu">Belum ada siswa di kelas ini.</p>')+`</div>`;return h}
+async function auth(){const b={email:ae.value,password:ap.value};if(reg){b.name=an.value;b.role=ar.value}
+ try{const r=await api(reg?'/register':'/login',{body:b});T=r.token;U=r.user;try{localStorage.setItem('tk',T)}catch(e){}nav({s:'home'})}catch(e){alert(e.message)}}
+const act=async f=>{try{await f();await nav()}catch(e){alert(e.message)}};
+const newClass=()=>modal('Buat kelas',[{k:'name',l:'Nama kelas',p:'mis. Bahasa Indonesia 9B'},{k:'section',l:'Keterangan',p:'mis. Semester Ganjil'}],async f=>{await api('/classes',{body:Object.fromEntries(f)});await nav({s:'home'})},'Buat');
+const joinClass=()=>modal('Gabung kelas',[{k:'code',l:'Kode kelas',p:'Kode dari gurumu'}],async f=>{await api('/join',{body:Object.fromEntries(f)});await nav({s:'home'})},'Gabung');
+const newWork=()=>modal('Buat tugas',[{k:'title',l:'Judul'},{k:'desc',l:'Instruksi',t:'area'},{k:'due',l:'Tenggat',t:'date'},{k:'pts',l:'Poin',t:'number',v:'100'},{k:'file',l:'Lampiran (opsional, maks. 10 MB)',t:'file'}],async f=>{if(!f.get('file').size)f.delete('file');await api('/classes/'+V.id+'/works',{body:f});await nav()},'Terbitkan');
+const post=()=>act(()=>api('/classes/'+V.id+'/posts',{body:{text:pt.value}}));
+const cmt=i=>act(()=>api('/posts/'+i+'/comments',{body:{text:document.getElementById('c_'+i).value}}));
+const submitW=i=>act(()=>{const f=new FormData();f.append('text',ans.value);if(af.files[0])f.append('file',af.files[0]);document.getElementById('sb').disabled=true;return api('/works/'+i+'/submit',{body:f})});
+const grade=i=>act(()=>api('/subs/'+i+'/grade',{body:{grade:document.getElementById('g_'+i).value}}));
+(async()=>{if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+ if(T){try{U=(await api('/me')).user}catch(e){}}U?nav({s:'home'}):draw();setInterval(poll,20000)})();
+</script></body></html>
